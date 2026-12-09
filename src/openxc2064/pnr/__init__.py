@@ -10,7 +10,6 @@ from .placement import (
     placement_cost,
 )
 from .router import PathFinderRouter, RoutingError, RoutingReport
-from .verify import EquivalenceError, verify_equivalence
 from .flow import place_and_route
 
 __all__ = [
@@ -33,7 +32,5 @@ __all__ = [
     "PathFinderRouter",
     "RoutingError",
     "RoutingReport",
-    "EquivalenceError",
-    "verify_equivalence",
     "place_and_route",
 ]

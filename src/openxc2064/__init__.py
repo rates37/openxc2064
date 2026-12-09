@@ -3,6 +3,7 @@ from .hdl.parser import parse_hdl
 from .synthesis import HDLElaborator, HDLValidationError, Synthesiser
 from .simulator.high_level_rtl_simulator import RTLSimulator
 from .toolchain import build, compile_hdl_to_packed
+from .verify import verify_design
 
 __all__ = [
     "HDLElaborator",
@@ -13,4 +14,5 @@ __all__ = [
     "build",
     "compile_hdl_to_packed",
     "parse_hdl",
+    "verify_design",
 ]

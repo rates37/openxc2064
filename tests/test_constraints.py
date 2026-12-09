@@ -10,10 +10,10 @@ from openxc2064.pnr import (
     PinConstraintError,
     PinConstraints,
     place_and_route,
-    verify_equivalence,
 )
 from openxc2064.simulator import FabricSimulator
 from openxc2064.toolchain import build, compile_hdl_to_packed
+from openxc2064.verify import verify_equivalence
 
 COUNTER_HDL = """module counter(input clk, output reg [3:0] count);
     always : seq @(posedge clk)

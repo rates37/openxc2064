@@ -6,7 +6,7 @@ from openxc2064.mapping.xc2064_primitives import IOB
 from openxc2064.pnr.design_view import DesignView
 from openxc2064.pnr.flow import place_and_route
 from openxc2064.simulator import FabricSimulator, RTLSimulator
-from openxc2064.pnr.verify import verify_equivalence
+from openxc2064.verify import verify_equivalence
 from openxc2064.toolchain import compile_hdl_to_packed
 
 

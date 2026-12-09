@@ -5,20 +5,21 @@ import pytest
 from openxc2064.device import Fabric
 from openxc2064.device.fabric import OSCILLATOR_NET
 from openxc2064.pnr import (
+    OSCILLATOR_SITE,
+    AnnealingPlacer,
     ClockSource,
     ClockSourceError,
     DesignError,
     DesignView,
-    OSCILLATOR_SITE,
     PathFinderRouter,
     PinConstraints,
     PlacementError,
+    oscillator_clock_iob,
     place_and_route,
-    verify_equivalence,
 )
 from openxc2064.simulator import FabricSimulator
-from openxc2064.pnr import AnnealingPlacer, oscillator_clock_iob
 from openxc2064.toolchain import build, compile_hdl_to_packed
+from openxc2064.verify import verify_equivalence
 
 COUNTER_HDL = """module counter(input clk, output reg [3:0] count);
     always : seq @(posedge clk)

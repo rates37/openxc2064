@@ -4,19 +4,19 @@ import pytest
 
 from openxc2064.device import Fabric
 from openxc2064.pnr import (
+    OSCILLATOR_SITE,
     ClockSource,
     ClockSourceError,
     DesignView,
-    OSCILLATOR_SITE,
     PinAssignmentError,
     PinAssignments,
     PinConstraintError,
     place_and_route,
-    verify_equivalence,
 )
 from openxc2064.pnr.constraints import coerce_pins
 from openxc2064.simulator import FabricSimulator
 from openxc2064.toolchain import build, compile_hdl_to_packed
+from openxc2064.verify import verify_equivalence
 
 COUNTER_HDL = """module counter(input clk, output reg [3:0] count);
     always : seq @(posedge clk)

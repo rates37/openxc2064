@@ -317,7 +317,7 @@ The device model it is built against is [`Fabric`](src/openxc2064/device/fabric.
 ### Additional verification: RTL vs fabric equivalence
 
 ```python
-from openxc2064.pnr import verify_equivalence
+from openxc2064.verify import verify_equivalence
 checks = verify_equivalence(packed, config, placement, clock_cycles=32)
 # 64 comparisons, no mismatch
 ```

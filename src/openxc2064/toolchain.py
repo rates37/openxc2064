@@ -21,19 +21,42 @@ from openxc2064.synthesis import HDLElaborator, LoweringPass, Optimiser, Synthes
 from openxc2064.synthesis.rtl_nodes import Netlist
 
 
+def compile_hdl_stages(hdl: str, top: str) -> dict[str, Netlist]:
+    """Run the frontend pipeline and keep a copy of the netlist after
+    every step. In order it runs:
+
+    word            the synthesised word-level netlist
+    word_optimised  after the first optimiser pass
+    bit             lowered to 1-bit gates
+    bit_optimised   after the second optimiser pass, which folds the
+                    constant-fed gates lowering introduces (zero-extension,
+                    ripple-carry seeds) before they take up LUTs
+    mapped          3-input LUTs and flip-flops
+    packed          CLBs and IOBs
+
+    The optimiser rewrites its input in place, so the netlist going into each
+    optimiser pass is built a second time instead of being reused. For the
+    small 8x8 chip, this is not a meaningful overhead.
+    """
+    library = HDLElaborator(parse_hdl(hdl)).get_library()
+
+    def synthesise() -> Netlist:
+        return Synthesiser(library).synthesise(top)
+
+    stages: dict[str, Netlist] = {}
+    stages["word"] = synthesise()
+    stages["word_optimised"] = Optimiser().optimise(synthesise())
+    stages["bit"] = LoweringPass().run(stages["word_optimised"])
+    stages["bit_optimised"] = Optimiser().optimise(LoweringPass().run(stages["word_optimised"]))
+    stages["mapped"] = GreedyMapper(k_max=3).run(stages["bit_optimised"])
+    stages["packed"] = GreedyPacker(max_clbs=64).run(stages["mapped"])
+    return stages
+
+
 def compile_hdl_to_packed(hdl: str, top: str) -> Netlist:
     """The frontend pipeline: HDL source -> packed netlist
     (parse -> synthesise -> optimise -> lower -> optimise -> map -> pack)."""
-    ast = parse_hdl(hdl)
-    library = HDLElaborator(ast).get_library()
-    netlist = Synthesiser(library).synthesise(top)
-    netlist = Optimiser().optimise(netlist)
-    lowered = LoweringPass().run(netlist)
-    # second optimise: folds the constant-fed gates lowering introduces
-    # (zero-extension, ripple-carry seeds) before they consume LUT capacity
-    lowered = Optimiser().optimise(lowered)
-    mapped = GreedyMapper(k_max=3).run(lowered)
-    return GreedyPacker(max_clbs=64).run(mapped)
+    return compile_hdl_stages(hdl, top)["packed"]
 
 
 def build(

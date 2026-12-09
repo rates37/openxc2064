@@ -9,9 +9,10 @@ from pathlib import Path
 from openxc2064.device import Fabric
 from openxc2064.device.fabric import OSCILLATOR_NET
 from openxc2064.mapping.xc2064_primitives import IOB
-from openxc2064.pnr import OSCILLATOR_SITE, PinAssignments, place_and_route, verify_equivalence
+from openxc2064.pnr import OSCILLATOR_SITE, PinAssignments, place_and_route
 from openxc2064.simulator import FabricSimulator
 from openxc2064.toolchain import compile_hdl_to_packed
+from openxc2064.verify import verify_equivalence
 
 HERE = Path(__file__).parent
 WIDTH = 8

@@ -1,13 +1,20 @@
-"""Tests for the RTL-vs-fabric equivalence (pnr/verify.py)"""
+"""Tests for equivalence checking by simulation (openxc2064.verify)."""
 
 import pytest
 
 from openxc2064.device import Fabric
-from openxc2064.mapping.xc2064_primitives import IOB
+from openxc2064.mapping.xc2064_primitives import CLB, IOB, LUT
 from openxc2064.pnr.flow import place_and_route
-from openxc2064.pnr.verify import verify_equivalence
 from openxc2064.simulator import FabricSimulator
-from openxc2064.toolchain import compile_hdl_to_packed
+from openxc2064.toolchain import compile_hdl_stages, compile_hdl_to_packed
+from openxc2064.verify import (
+    EquivalenceError,
+    NetlistSimulation,
+    compare_simulations,
+    ports,
+    verify_design,
+    verify_equivalence,
+)
 
 COUNTER_HDL = """module counter(input clk, output reg [7:0] count);
     always : seq @(posedge clk)
@@ -83,3 +90,59 @@ def test_registered_adder_verifies_under_clock_protocol(fabric8):
     packed = compile_hdl_to_packed(REG_ADDER_HDL, "radder")
     config, placement, _ = place_and_route(packed, fabric8, seed=0)
     verify_equivalence(packed, config, placement, max_exhaustive_inputs=6)
+
+
+ADDER_HDL = """module adder(input [1:0] a, input [1:0] b, output [1:0] sum);
+    assign sum = a + b;
+endmodule
+"""
+
+
+def test_compile_hdl_stages_keeps_every_step_in_order():
+    stages = compile_hdl_stages(ADDER_HDL, "adder")
+
+    assert list(stages) == [
+        "word",
+        "word_optimised",
+        "bit",
+        "bit_optimised",
+        "mapped",
+        "packed",
+    ]
+    assert any(isinstance(node, LUT) for node in stages["mapped"].nodes)
+    assert any(isinstance(node, CLB) for node in stages["packed"].nodes)
+
+
+def test_ports_finds_the_clock_input():
+    inputs, outputs, clock = ports(compile_hdl_to_packed(COUNTER_HDL, "counter"))
+
+    assert inputs == ["clk[0]"]
+    assert outputs == [f"count[{i}]" for i in range(8)]
+    assert clock == "clk[0]"
+
+
+def test_verify_design_passes_a_correct_design(fabric8):
+    assert verify_design(ADDER_HDL, "adder", fabric=fabric8) > 0
+    assert verify_design(REG_ADDER_HDL, "radder", fabric=fabric8, max_exhaustive_inputs=6) > 0
+
+
+def test_verify_design_can_stop_before_place_and_route(monkeypatch):
+    def place_and_route(*args, **kwargs):
+        raise AssertionError("routed=False must not place and route")
+
+    monkeypatch.setattr("openxc2064.verify.place_and_route", place_and_route)
+    assert verify_design(ADDER_HDL, "adder", routed=False) > 0
+
+
+def test_the_first_stage_that_differs_is_reported():
+    stages = compile_hdl_stages(ADDER_HDL, "adder")
+
+    # break the mapped netlist; the packed netlist was built before this, so
+    # only the mapped stage is wrong
+    lut = next(node for node in stages["mapped"].nodes if isinstance(node, LUT))
+    lut.truth_table ^= 1
+
+    simulations = {name: NetlistSimulation(netlist) for name, netlist in stages.items()}
+    inputs, outputs, clock = ports(stages["packed"])
+    with pytest.raises(EquivalenceError, match="'mapped' disagrees with 'word'"):
+        compare_simulations(simulations, inputs, outputs, clock)
