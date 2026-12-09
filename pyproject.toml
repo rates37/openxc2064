@@ -7,9 +7,6 @@ authors = [{ name = "Satya Jhaveri" }, { name = "Ben Saunders" }]
 requires-python = ">=3.10"
 dependencies = [
     "lark>=1.3.1",
-    "matplotlib>=3.10.9",
-    "openpyxl>=3.1.5",
-    "tqdm>=4.70.0",
 ]
 
 [build-system]
@@ -22,6 +19,16 @@ dev = [
     "pytest-cov>=7.0.0",
     "ruff>=0.14.7",
 ]
+# used by the scripts in bitstream/ and pin_planning/, not by the library
+tools = [
+    "matplotlib>=3.10.9",
+    "openpyxl>=3.1.5",
+    "tqdm>=4.70.0",
+]
+
+[tool.uv]
+# `uv sync` and `uv run` in this repository install both groups
+default-groups = ["dev", "tools"]
 
 [tool.ruff]
 line-length = 100
