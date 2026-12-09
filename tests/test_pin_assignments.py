@@ -275,7 +275,7 @@ def test_from_file(tmp_path, fabric8):
 def test_the_example_pin_files_parse_and_resolve(fabric8):
     """The files in examples/ are the ones readers copy, so keep them valid."""
     examples = Path(__file__).parent.parent / "examples"
-    for name, width in (("counter", 55), ("six_counters", 48)):
+    for name, width in (("counter", 8), ("six_counters", 48)):
         plan = PinAssignments.from_file(examples / name / "pin_assignments.csv")
         assert plan.clock_source() is ClockSource.OSCILLATOR
         assert len(plan.to_constraints(fabric8).pins) == width

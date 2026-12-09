@@ -216,6 +216,11 @@ def test_8x8_pad_edges_match_the_rendered_layout(fabric8: Fabric):
     assert fabric8.pad_banks(edge="E")[:2] == ["AH_IO0", "AH_IO1"]
 
 
+def test_pad_banks_rejects_an_unknown_edge(fabric8: Fabric):
+    with pytest.raises(ValueError, match="unknown edge"):
+        fabric8.pad_banks(edge="middle")
+
+
 def test_3x3_pad_edges(fabric3: Fabric):
     counts = {edge: len(fabric3.pad_banks(edge=edge)) for edge in "NESW"}
     assert counts == {"N": 6, "E": 4, "S": 6, "W": 4}

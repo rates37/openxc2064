@@ -12,7 +12,7 @@ EXAMPLES = Path(__file__).parent.parent / "examples"
 @pytest.mark.parametrize(
     "script, expected",
     [
-        ("counter/counter.py", ["Pads used:   55 of 58", "counting:   1 2 3 4 5 6 7 8"]),
+        ("counter/counter.py", ["Pads used:   8 of 58", "counting:   1 2 3 4 5 6 7 8"]),
         ("six_counters/six_counters.py", ["saved "]),
     ],
 )
