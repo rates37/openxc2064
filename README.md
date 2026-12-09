@@ -388,30 +388,30 @@ The difference for the 8-bit counter:
 
 | pad        | unconstrained | pinned to the north edge |
 | ---------- | ------------- | ------------------------ |
-| `count[0]` | `FH_IO0`      | `AB_IO0`                 |
-| `count[1]` | `GH_IO1`      | `AB_IO1`                 |
-| `count[2]` | `HG_IO1`      | `AC_IO0`                 |
-| `count[3]` | `HG_IO0`      | `AC_IO1`                 |
-| `count[4]` | `HF_IO0`      | `AD_IO0`                 |
-| `count[5]` | `HE_IO0`      | `AD_IO1`                 |
-| `count[6]` | `HE_IO1`      | `AE_IO0`                 |
-| `count[7]` | `HD_IO1`      | `AE_IO1`                 |
+| `count[0]` | `FH_IO0`      | `AC_IO0`                 |
+| `count[1]` | `GH_IO1`      | `AC_IO1`                 |
+| `count[2]` | `HG_IO1`      | `AD_IO0`                 |
+| `count[3]` | `HG_IO0`      | `AD_IO1`                 |
+| `count[4]` | `HF_IO0`      | `AE_IO0`                 |
+| `count[5]` | `HE_IO0`      | `AE_IO1`                 |
+| `count[6]` | `HE_IO1`      | `AF_IO0`                 |
+| `count[7]` | `HD_IO1`      | `AF_IO1`                 |
 
-Constraining pins costs nothing here, that route came out at 84 hops versus 99 unconstrained, but in general pinning trades routability for layout control, and an impossible set of pins will surface as a `RoutingError`.
+Constraining pins costs nothing here, that route came out at 76 hops versus 99 unconstrained, but in general pinning trades routability for layout control, and an impossible set of pins will surface as a `RoutingError`.
 
 ### Choosing banks
 
 `Fabric.pad_banks(edge=...)` lists pad-bearing banks in physical order, so a slice of it is a contiguous row of pads:
 
 ```python
-fabric.pad_banks()             # all 58 banks, in pad order
-fabric.pad_banks(edge="N")     # ['AA_IO0', 'AA_IO1', ..., 'AH_IO3']  (20)
+fabric.pad_banks()             # all 58 banks: N, then E, then S, then W
+fabric.pad_banks(edge="N")     # ['AA_IO2', 'AA_IO3', 'AB_IO0', ..., 'AH_IO3']  (16)
 fabric.pad_banks(edge="S")     # 16 banks, left to right
-fabric.pad_banks(edge="W")     # 11 banks, top to bottom
-fabric.pad_banks(edge="E")     # 11 banks, top to bottom
+fabric.pad_banks(edge="W")     # 13 banks, top to bottom
+fabric.pad_banks(edge="E")     # 13 banks, top to bottom
 ```
 
-Every pad on this device sits on the perimeter. Corner cells (which own four banks rather than two) are counted as part of the north or south edge.
+Every pad on this device sits on the perimeter. A pad belongs to the edge it is drawn on, so a corner cell owns pads on two edges (`AA_IO0`/`AA_IO1` are on the west edge, `AA_IO2`/`AA_IO3` on the north). The full slot-to-bank table is in [docs/pad_map.md](docs/pad_map.md).
 
 ### Naming pads
 

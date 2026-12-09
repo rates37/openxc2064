@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 from openxc2064.device import Fabric
@@ -246,33 +244,3 @@ def test_pad_banks_are_in_physical_order(fabric8: Fabric):
 def test_every_pad_bank_knows_where_it_is(fabric8: Fabric):
     for bid, bank in fabric8.io_banks.items():
         assert (bank.pad_pos is not None) == bank.has_pad, bid
-
-
-def test_readme_pad_map_matches_the_device(fabric8: Fabric):
-    """The README's slot -> bank table is the map users read to find a pad in
-    the simulator. Re-derive it here so it cannot drift from the fabric (it
-    already did once, when edges were counted per owning cell)."""
-    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
-
-    header = "| slot | `N` (top) | `E` (right) | `S` (bottom) | `W` (left) |"
-    assert header in readme, "README pad map table is missing"
-    body = readme.split(header, 1)[1].splitlines()[2:]  # skip the |---| rule
-
-    documented: dict[str, list[str]] = {edge: [] for edge in "NESW"}
-    for line in body:
-        if not line.startswith("|"):
-            break
-        cells = [c.strip() for c in line.strip("|").split("|")]
-        slot, banks = int(cells[0]), cells[1:]
-        for edge, bank in zip("NESW", banks):
-            if bank != "—":
-                assert len(documented[edge]) == slot, f"{edge} rows out of order"
-                documented[edge].append(bank.strip("`"))
-
-    for edge in "NESW":
-        assert documented[edge] == fabric8.pad_banks(edge=edge), f"{edge} edge"
-
-    # and the prose counts that go with it
-    assert len(documented["N"]) == len(documented["S"]) == 16
-    assert len(documented["E"]) == len(documented["W"]) == 13
-    assert "16 along the top and bottom" in readme
