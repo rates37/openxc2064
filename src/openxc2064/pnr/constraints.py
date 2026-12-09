@@ -106,13 +106,10 @@ class PinConstraints:
             target = self._resolve_pad(pad, by_pad)
 
             if bank not in fabric.io_banks:
-                raise PinConstraintError(
-                    f"pad '{pad}' is pinned to unknown IO bank '{bank}'"
-                )
+                raise PinConstraintError(f"pad '{pad}' is pinned to unknown IO bank '{bank}'")
             if not fabric.io_banks[bank].has_pad:
                 raise PinConstraintError(
-                    f"pad '{pad}' is pinned to bank '{bank}', which has no "
-                    "physical pad"
+                    f"pad '{pad}' is pinned to bank '{bank}', which has no physical pad"
                 )
             if bank in claimed:
                 raise PinConstraintError(
@@ -151,8 +148,7 @@ class PinConstraints:
             )
         available = ", ".join(sorted(by_pad)) or "(none)"
         raise PinConstraintError(
-            f"no top-level pad named '{pad}' in this design; available pads: "
-            f"{available}"
+            f"no top-level pad named '{pad}' in this design; available pads: {available}"
         )
 
 

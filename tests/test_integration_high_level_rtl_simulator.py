@@ -1,5 +1,4 @@
 # integration tests for RTL simulator using parser -> elaborator -> synthesiser -> simulator
-import pytest
 from openxc2064.hdl import parse_hdl
 from openxc2064.synthesis import HDLElaborator, Synthesiser
 from openxc2064.simulator import RTLSimulator

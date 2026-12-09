@@ -1,0 +1,15 @@
+# Line endings: store LF in the repository and write LF to every working
+# tree, whatever the client (GitHub Desktop on Windows, WSL, macOS).
+* text=auto eol=lf
+
+# Binary files: never convert, never diff as text
+*.png  binary
+*.xlsx binary
+*.bit  binary
+*.BIT  binary
+*.bin  binary
+
+# Intel HEX ROM images are text, but programmer tools consume them:
+# keep the bytes exactly as committed
+*.hex  -text
+*.HEX  -text

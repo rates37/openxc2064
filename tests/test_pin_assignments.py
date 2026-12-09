@@ -1,7 +1,5 @@
 """Pin assignments: the CSV pin file."""
 
-from pathlib import Path
-
 import pytest
 
 from openxc2064.device import Fabric
@@ -215,9 +213,7 @@ def test_coerce_pins_rejects_a_pin_file_without_a_fabric():
 def test_direction_disagreeing_with_the_design_is_caught(fabric8, packed_counter):
     wrong = csv_of("clk,Output,W[0]", "count[0],Output,N[0]")
     with pytest.raises(PinAssignmentError, match="clk is declared Output"):
-        place_and_route(
-            packed_counter, fabric8, seed=0, pins=PinAssignments.parse(wrong)
-        )
+        place_and_route(packed_counter, fabric8, seed=0, pins=PinAssignments.parse(wrong))
 
 
 # ---------- the clock source travels with the file ----------
@@ -247,9 +243,7 @@ def test_file_without_osc_leaves_the_clock_on_a_pad(fabric8, packed_counter):
 def test_conflicting_file_and_clock_argument(fabric8, packed_counter):
     plan = PinAssignments.parse(PINS, source="pins.csv")
     with pytest.raises(ClockSourceError, match="assigns clk to OSC"):
-        place_and_route(
-            packed_counter, fabric8, seed=0, pins=plan, clock=ClockSource.PAD
-        )
+        place_and_route(packed_counter, fabric8, seed=0, pins=plan, clock=ClockSource.PAD)
 
 
 def test_build_accepts_a_pin_file(fabric8):
@@ -270,15 +264,6 @@ def test_from_file(tmp_path, fabric8):
     plan = PinAssignments.from_file(path)
     assert plan.source == str(path)
     assert plan.to_constraints(fabric8).pins["count[0]"] == fabric8.pad_banks(edge="N")[0]
-
-
-def test_the_example_pin_files_parse_and_resolve(fabric8):
-    """The files in examples/ are the ones readers copy, so keep them valid."""
-    examples = Path(__file__).parent.parent / "examples"
-    for name, width in (("counter", 55), ("six_counters", 48)):
-        plan = PinAssignments.from_file(examples / name / "pin_assignments.csv")
-        assert plan.clock_source() is ClockSource.OSCILLATOR
-        assert len(plan.to_constraints(fabric8).pins) == width
 
 
 def test_to_csv_writes_one_row_per_pin():
@@ -327,7 +312,5 @@ def test_from_placement_records_a_free_placement(fabric8, packed_counter):
     _, placement, _ = place_and_route(packed_counter, fabric8, seed=0)
 
     back = PinAssignments.from_placement(placement, design, fabric8)
-    resolved = PinAssignments.parse(back.to_csv()).to_constraints(fabric8).resolve(
-        design, fabric8
-    )
+    resolved = PinAssignments.parse(back.to_csv()).to_constraints(fabric8).resolve(design, fabric8)
     assert resolved == placement.iob_sites

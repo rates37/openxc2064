@@ -24,6 +24,7 @@ from openxc2064.synthesis.rtl_nodes import Netlist
 
 from .design_view import DesignView
 
+
 class EquivalenceError(Exception):
     pass
 
@@ -44,8 +45,7 @@ def verify_equivalence(
     fabric_sim = FabricSimulator(config)
     if fabric_sim.warnings:
         raise EquivalenceError(
-            "fabric simulator warnings (router bug?): "
-            + "; ".join(fabric_sim.warnings)
+            "fabric simulator warnings (router bug?): " + "; ".join(fabric_sim.warnings)
         )
     rtl_sim = RTLSimulator(packed)
 
@@ -78,18 +78,12 @@ def verify_equivalence(
 
     n_inputs = len(data_inputs)
     if n_inputs <= max_exhaustive_inputs:
-        vectors = [
-            tuple((value >> i) & 1 for i in range(n_inputs))
-            for value in range(2**n_inputs)
-        ]
+        vectors = [tuple((value >> i) & 1 for i in range(n_inputs)) for value in range(2**n_inputs)]
         if clock_node is None:
             vectors = vectors + vectors  # second pass exercises sequential state
     else:
         rng = random.Random(seed)
-        vectors = [
-            tuple(rng.randint(0, 1) for _ in range(n_inputs))
-            for _ in range(random_vectors)
-        ]
+        vectors = [tuple(rng.randint(0, 1) for _ in range(n_inputs)) for _ in range(random_vectors)]
 
     checks = 0
 

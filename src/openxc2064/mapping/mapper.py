@@ -3,17 +3,20 @@ from abc import ABC, abstractmethod
 from openxc2064.synthesis.rtl_nodes import Netlist, Net, DFF, Constant, LogicGate
 from openxc2064.mapping.xc2064_primitives import LUT
 
+
 class TechnologyMapper(ABC):
     """
     Abstract base class for Technology Mapping algorithm.
     Converts a 1-bit wide netlist into K-input LUTs.
     """
+
     def __init__(self, k_max: int = 3):
         self.k_max = k_max
 
     @abstractmethod
     def run(self, netlist: Netlist) -> Netlist:
         pass
+
 
 class GreedyMapper(TechnologyMapper):
     """
@@ -25,6 +28,7 @@ class GreedyMapper(TechnologyMapper):
     inputs); False cuts at the shared net so the gate gets a single LUT of
     its own that all consumers reference.
     """
+
     def __init__(self, k_max: int = 3, absorb_multi_sink_gates: bool = True):
         super().__init__(k_max)
         self.absorb_multi_sink_gates = absorb_multi_sink_gates
@@ -35,7 +39,9 @@ class GreedyMapper(TechnologyMapper):
         # copy over top level inputs:
         for node in netlist.nodes:
             if isinstance(node, Input):
-                new_node = Input(new_nl.next_node_id("in"), inputs=[], outputs=[], port_name=node.port_name)
+                new_node = Input(
+                    new_nl.next_node_id("in"), inputs=[], outputs=[], port_name=node.port_name
+                )
                 new_nl.nodes.append(new_node)
 
                 for old_out_net in node.outputs:
@@ -51,7 +57,6 @@ class GreedyMapper(TechnologyMapper):
 
         return new_nl
 
-
     def _map_cone(self, target_net: Net, new_nl: Netlist) -> Net:
         already_mapped = new_nl.get_net(target_net.name)
         if already_mapped is not None:
@@ -61,7 +66,9 @@ class GreedyMapper(TechnologyMapper):
         driver = target_net.drivers[0]
 
         if isinstance(driver, Input):
-            raise AssertionError(f"Input nets should have been pre-populated in the new netlist: {target_net.name}")
+            raise AssertionError(
+                f"Input nets should have been pre-populated in the new netlist: {target_net.name}"
+            )
 
         # handle DFFs and constants separately (don't waste LUTs on them yet)
         elif isinstance(driver, DFF):
@@ -80,27 +87,26 @@ class GreedyMapper(TechnologyMapper):
 
             return dff_out_net
 
-
         elif isinstance(driver, Constant):
             # minted (not cloned) id: a cloned "constN" could collide with the
             # "constN" ids minted for constant-folded LUTs below
-            new_const = Constant(id=new_nl.next_node_id("const"), inputs=[], outputs=[], value=driver.value)
+            new_const = Constant(
+                id=new_nl.next_node_id("const"), inputs=[], outputs=[], value=driver.value
+            )
             new_nl.nodes.append(new_const)
             const_out_net = new_nl.create_net(target_net.name, target_net.width)
             new_const.outputs.append(const_out_net)
             const_out_net.drivers.append(new_const)
 
             return const_out_net
-            
-        
-        
+
         elif isinstance(driver, LogicGate):
             boundary_nets = {net.name: net for net in driver.inputs}
-            
+
             # greedily try to expand logic gates:
             while True:
                 expanded = False
-                
+
                 for net_name, net in list(boundary_nets.items()):
                     if len(net.drivers) == 1 and isinstance(net.drivers[0], LogicGate):
                         if not self.absorb_multi_sink_gates and len(net.sinks) > 1:
@@ -109,10 +115,12 @@ class GreedyMapper(TechnologyMapper):
                             continue
                         cand_node = net.drivers[0]
                         # absorb cand_node:
-                        new_bounary = {n.name: n for n in boundary_nets.values() if n.name != net_name}
+                        new_bounary = {
+                            n.name: n for n in boundary_nets.values() if n.name != net_name
+                        }
                         for cand_in in cand_node.inputs:
                             new_bounary[cand_in.name] = cand_in
-                        
+
                         k_count = 0
                         for n in new_bounary.values():
                             if not (len(n.drivers) == 1 and isinstance(n.drivers[0], Constant)):
@@ -121,21 +129,21 @@ class GreedyMapper(TechnologyMapper):
                             boundary_nets = new_bounary
                             expanded = True
                             break
-                
+
                 if not expanded:
                     break
-            
+
             # partition into real nets vs constant nets:
             cut_inputs = []
             for n in boundary_nets.values():
                 if not (len(n.drivers) == 1 and isinstance(n.drivers[0], Constant)):
                     cut_inputs.append(n)
-            
+
             # map dynamic inputs nets as pre-reqs:
             new_in_nets = []
             for n in cut_inputs:
                 new_in_nets.append(self._map_cone(n, new_nl))
-            
+
             # pre-evaluate the literal numeric 2^K bit mask Truth table
             truth_table = 0
             k = len(cut_inputs)
@@ -147,35 +155,45 @@ class GreedyMapper(TechnologyMapper):
                 if len(n.drivers) == 1 and isinstance(n.drivers[0], Constant)
             }
 
-            for state in range(1<<k):
+            for state in range(1 << k):
                 memo = dict(const_values)
-                for i,n in enumerate(cut_inputs):
+                for i, n in enumerate(cut_inputs):
                     memo[n.name] = (state >> i) & 1
 
                 if self._eval_cone_net(target_net, memo):
-                    truth_table |= (1 << state)
+                    truth_table |= 1 << state
 
             lut_out_net = new_nl.create_net(target_net.name, target_net.width)
 
             if k == 0:
-                lut_node = Constant(new_nl.next_node_id("const"), inputs=[], outputs=[], value=truth_table&1)
+                lut_node = Constant(
+                    new_nl.next_node_id("const"), inputs=[], outputs=[], value=truth_table & 1
+                )
                 new_nl.nodes.append(lut_node)
                 lut_node.outputs.append(lut_out_net)
                 lut_out_net.drivers.append(lut_node)
             else:
-                lut_node = LUT(id=new_nl.next_node_id("lut"), inputs=[], outputs=[], truth_table=truth_table, k=k)
+                lut_node = LUT(
+                    id=new_nl.next_node_id("lut"),
+                    inputs=[],
+                    outputs=[],
+                    truth_table=truth_table,
+                    k=k,
+                )
                 new_nl.nodes.append(lut_node)
                 lut_node.outputs.append(lut_out_net)
                 lut_out_net.drivers.append(lut_node)
-                
+
                 for new_in_net in new_in_nets:
                     lut_node.inputs.append(new_in_net)
                     new_in_net.sinks.append(lut_node)
-                    
+
             return lut_out_net
 
         else:
-            raise ValueError(f"Technology Mapper encountered unsupported Node Primitive driver of type: {type(driver)}")
+            raise ValueError(
+                f"Technology Mapper encountered unsupported Node Primitive driver of type: {type(driver)}"
+            )
 
     def _eval_cone_net(self, target: Net, memo: dict[str, int]) -> int:
         # evaluate one net of a cone for the input assignment held in memo
@@ -204,7 +222,7 @@ class GreedyMapper(TechnologyMapper):
             elif op == "XOR":
                 res = in_vals[0] ^ in_vals[1]
             elif op == "NOT":
-                res = (~in_vals[0])&1
+                res = (~in_vals[0]) & 1
             elif op == "BUF":
                 res = in_vals[0]
             elif op == "MUX":

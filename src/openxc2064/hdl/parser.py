@@ -1,7 +1,31 @@
 from functools import lru_cache
 from pathlib import Path
 from lark import Lark, Transformer, Token
-from .ast_nodes import *
+from .ast_nodes import (
+    AlwaysComb,
+    AlwaysSeq,
+    AssignStmt,
+    BinaryOp,
+    BlockStmt,
+    Connection,
+    Direction,
+    Expression,
+    Identifier,
+    IfStmt,
+    Index,
+    Indexed,
+    Instance,
+    Module,
+    Number,
+    Param,
+    Port,
+    ProcAssignStmt,
+    Range,
+    RegDecl,
+    Statement,
+    UnaryOp,
+    WireDecl,
+)
 
 
 GRAMMAR_PATH = Path(__file__).parent / "grammar.lark"

@@ -1,13 +1,14 @@
 from .rtl_nodes import Netlist, LogicGate, Constant, Input, Node, Net
 from collections import deque
 
+
 class Optimiser:
     """
     Logic optimiser for a Netlist
     """
+
     def __init__(self) -> None:
         pass
-
 
     def optimise(self, netlist: Netlist, max_iterations: int | None = None) -> Netlist:
         """
@@ -20,7 +21,6 @@ class Optimiser:
         converged = False
         iteration = 0
         while not converged:
-
             changed_tdc = self._trim_dead_code(netlist)
             changed_fc = self._fold_constants(netlist)
             changed_sl = self._simplify_logic(netlist)
@@ -32,7 +32,7 @@ class Optimiser:
                 break
 
         return netlist
-    
+
     def _trim_dead_code(self, netlist: Netlist) -> bool:
         """
         Remove nodes that do not contribute to any output.
@@ -40,7 +40,7 @@ class Optimiser:
         live_node_ids: set[str] = set()
         queue: deque[Node] = deque()
 
-        # inputs are always considered "live" since 
+        # inputs are always considered "live" since
         # they will be driven by external sources
         for node in netlist.nodes:
             if isinstance(node, Input):
@@ -53,12 +53,12 @@ class Optimiser:
             for driver in out_net.drivers:
                 live_node_ids.add(driver.id)
                 queue.append(driver)
-        
-        # trace the computational graph backwards, starting from the 
+
+        # trace the computational graph backwards, starting from the
         # nodes that drive outputs
         while len(queue) > 0:
             node = queue.popleft()
-            
+
             # for each node that drives this node
             for in_net in node.inputs:
                 for driver in in_net.drivers:
@@ -72,7 +72,7 @@ class Optimiser:
         for node in netlist.nodes:
             if node.id not in live_node_ids:
                 dead_node_ids.add(node.id)
-        
+
         # if all nodes are used, can return False
         if len(dead_node_ids) == 0:
             return False
@@ -82,14 +82,14 @@ class Optimiser:
         # reconstruct the netlist by traversing remaining nodes and ports:
         # todo: using id() for this is a bit of a smell but it's good enough for now
         # debugging may be more difficult if looking at object ids rather than human
-        # readable attributes, but changing would require a bigger refactor, and 
+        # readable attributes, but changing would require a bigger refactor, and
         # this usage is confined to this method only
         live_nets_dict: dict[int, Net] = {}
         for out_net in netlist.outputs:
             live_nets_dict[id(out_net)] = out_net
         for in_net in netlist.inputs:
             live_nets_dict[id(in_net)] = in_net
-            
+
         for node in netlist.nodes:
             for n in node.inputs:
                 live_nets_dict[id(n)] = n
@@ -146,7 +146,7 @@ class Optimiser:
         self._rewire_inputs(node, [net_to_invert])
 
     def _get_inverted_source(self, n: Net) -> Net | None:
-        # if the net is driven by a NOT gate, return the 
+        # if the net is driven by a NOT gate, return the
         # NOT gate's input
         if len(n.drivers) == 1 and isinstance(n.drivers[0], LogicGate) and n.drivers[0].op == "NOT":
             return n.drivers[0].inputs[0]
@@ -158,16 +158,17 @@ class Optimiser:
         """
         changed = False
 
-        nodes = list(netlist.nodes) # shallow copy the list, as it may be modified during loop
+        nodes = list(netlist.nodes)  # shallow copy the list, as it may be modified during loop
 
         for node in nodes:
             if not isinstance(node, LogicGate):
                 continue
-            
-            const_inputs = [n for n in node.inputs if len(n.drivers) == 1 and isinstance(n.drivers[0], Constant)]
+
+            const_inputs = [
+                n for n in node.inputs if len(n.drivers) == 1 and isinstance(n.drivers[0], Constant)
+            ]
             if len(const_inputs) == 0:
                 continue
-
 
             # apply boolean identities:
             if node.op in ("AND", "LOGIC_AND"):
@@ -175,7 +176,7 @@ class Optimiser:
                 if any(net.drivers[0].value == 0 for net in const_inputs):
                     self._replace_with_const(netlist, node, 0)
                     changed = True
-                
+
                 # A & 1 = A
                 elif len(const_inputs) == 1 and len(node.inputs) == 2:
                     # if the const_inputs value == 0, then the first if statement would be executed
@@ -188,7 +189,7 @@ class Optimiser:
                 elif len(const_inputs) == 2:
                     self._replace_with_const(netlist, node, 1)
                     changed = True
-            
+
             elif node.op in ("OR", "LOGIC_OR"):
                 # A | 1 = 1
                 if any(net.drivers[0].value == 1 for net in const_inputs):
@@ -206,14 +207,13 @@ class Optimiser:
                     self._replace_with_const(netlist, node, 0)
                     changed = True
 
-
             elif node.op == "XOR":
                 if len(const_inputs) == 2:
                     v1 = const_inputs[0].drivers[0].value
                     v2 = const_inputs[1].drivers[0].value
                     self._replace_with_const(netlist, node, v1 ^ v2)
                     changed = True
-                
+
                 elif len(const_inputs) == 1 and len(node.inputs) == 2:
                     v = const_inputs[0].drivers[0].value
                     non_const = next(net for net in node.inputs if net not in const_inputs)
@@ -221,20 +221,18 @@ class Optimiser:
                     # A ^ 0 = A
                     if v == 0:
                         self._replace_with_buf(node, non_const)
-                    
+
                     # A ^ 1 = ~A
                     else:
                         self._replace_with_not(node, non_const)
                     changed = True
-                
-            
+
             elif node.op == "NOT":
                 if len(const_inputs) == 1:
                     v = const_inputs[0].drivers[0].value
                     self._replace_with_const(netlist, node, 1 if v == 0 else 0)
                     changed = True
-                
-            
+
             elif node.op == "BUF":
                 if len(const_inputs) == 1:
                     v = const_inputs[0].drivers[0].value
@@ -267,7 +265,6 @@ class Optimiser:
                         elif e_val == 1 and t_val == 0:
                             self._replace_with_not(node, sel_net)
                             changed = True
-        
 
         return changed
 
@@ -278,18 +275,18 @@ class Optimiser:
         # is quite simple for now, only acting on 1-2 gates at most
         changed = False
         nodes = list(netlist.nodes)
-        
+
         for node in nodes:
             # Flatten BUF chains: bypass any input driven by a BUF
             for i in range(len(node.inputs)):
                 in_net = node.inputs[i]
-                
+
                 # Don't bypass BUFs if the intermediate net is explicitly marked
                 # as a physical output port of the parent Netlist, otherwise the hierarchy output
                 # boundary gets silently erased
                 if in_net in netlist.outputs:
                     continue
-                
+
                 if len(in_net.drivers) == 1 and getattr(in_net.drivers[0], "op", "") == "BUF":
                     buf_src_net = in_net.drivers[0].inputs[0]
                     node.inputs[i] = buf_src_net
@@ -315,7 +312,7 @@ class Optimiser:
                     elif node.op == "XOR":
                         self._replace_with_const(netlist, node, 0)
                         changed = True
-                
+
                 # operations with inverse inputs:
                 else:
                     inv1 = self._get_inverted_source(in1)
@@ -336,13 +333,13 @@ class Optimiser:
                         elif node.op == "XOR":
                             self._replace_with_const(netlist, node, 1)
                             changed = True
-            
+
             elif node.op == "NOT":
                 inv = self._get_inverted_source(node.inputs[0])
                 if inv is not None:
                     self._replace_with_buf(node, inv)
                     changed = True
-            
+
             elif node.op == "MUX":
                 if len(node.inputs) == 3:
                     # mux(sel, A, A) = A

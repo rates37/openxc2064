@@ -1,5 +1,3 @@
-import pytest
-
 from openxc2064.hdl import parse_hdl
 from openxc2064.synthesis import HDLElaborator, Synthesiser, Optimiser
 
@@ -402,6 +400,7 @@ def test_integration_optimiser():
     assert isinstance(out1_net.drivers[0], Constant)
     assert out1_net.drivers[0].value == 1
 
+
 def test_nested_full_adder_optimised() -> None:
     hdl = """
     // A simple reusable Half-Adder module
@@ -466,7 +465,7 @@ def test_nested_full_adder_optimised() -> None:
     symbols = elaborator.get_library()
     synth = Synthesiser(symbols)
     netlist = synth.synthesise("top")
-    
+
     opt = Optimiser()
     opt_nl = opt.optimise(netlist)
     sim = RTLSimulator(opt_nl)

@@ -59,9 +59,7 @@ class DesignView:
                         drivers.setdefault(net.name, []).append((node.id, "XY"[position]))
                 for position, net in enumerate(node.inputs[:4]):
                     if net is not None:
-                        sinks.setdefault(net.name, []).append(
-                            (node.id, PIN_LETTERS[position])
-                        )
+                        sinks.setdefault(net.name, []).append((node.id, PIN_LETTERS[position]))
                 if len(node.inputs) > 4 and node.inputs[4] is not None:
                     sinks.setdefault(node.inputs[4].name, []).append((node.id, "K"))
             elif isinstance(node, IOB):
@@ -108,8 +106,7 @@ class DesignView:
         clocks = [n for n in nets if n.is_clock]
         if len(clocks) > 1:
             raise DesignError(
-                "multiple clock nets are not supported yet: "
-                f"{[n.name for n in clocks]}"
+                f"multiple clock nets are not supported yet: {[n.name for n in clocks]}"
             )
 
         self.nets: list[RoutedNet] = nets

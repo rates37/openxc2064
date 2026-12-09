@@ -1,0 +1,13 @@
+# openxc2064 pin assignments for an 8-bit counter on the 8x8 configuration
+# The clock comes from the on-chip oscillator; the count bus runs left to
+# right along the north edge.
+To,Direction,Location
+clk,Input,OSC
+count[0],Output,N[0]
+count[1],Output,N[1]
+count[2],Output,N[2]
+count[3],Output,N[3]
+count[4],Output,N[4]
+count[5],Output,N[5]
+count[6],Output,N[6]
+count[7],Output,N[7]

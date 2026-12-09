@@ -66,9 +66,7 @@ endmodule
             pin_values.append(sim.net_values[pin_net.name] if pin_net else 0)
         x, y = web_logic_cell_eval(muxes, luts, *pin_values)
 
-        assert x == rtl_y == (a_v & (1 - b_v)), (
-            f"a={a_v} b={b_v}: web sim X={x}, RTL sim y={rtl_y}"
-        )
+        assert x == rtl_y == (a_v & (1 - b_v)), f"a={a_v} b={b_v}: web sim X={x}, RTL sim y={rtl_y}"
 
 
 def test_logic_cell_settings_translation():
@@ -207,9 +205,7 @@ def test_find_path_avoids_blocked_nets(fabric3: Fabric):
     direct = fabric3.find_path("AA_M0.net_2", "BB.net_A")
     assert direct is not None and len(direct) == 1
 
-    detour = fabric3.find_path(
-        "AA_M0.net_2", "BB.net_A", blocked={"BB.net_A"}
-    )
+    detour = fabric3.find_path("AA_M0.net_2", "BB.net_A", blocked={"BB.net_A"})
     assert detour is None  # target itself blocked -> unreachable
 
 

@@ -2,6 +2,7 @@
   "python.defaultInterpreterPath": ".venv/bin/python",
   "python.analysis.extraPaths": ["src"],
   "python.testing.pytestArgs": ["tests"],
+  "files.eol": "\n",
 "python.testing.pytestEnabled": true,
 "cSpell.words": [
   "bitstream",
