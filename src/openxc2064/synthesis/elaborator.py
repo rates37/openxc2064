@@ -1,4 +1,25 @@
-from ..hdl.ast_nodes import *
+from ..hdl.ast_nodes import (
+    AlwaysComb,
+    AlwaysSeq,
+    AssignStmt,
+    BinaryOp,
+    BlockStmt,
+    Direction,
+    Expression,
+    Identifier,
+    IfStmt,
+    Indexed,
+    Instance,
+    Module,
+    Number,
+    ParenExpr,
+    ProcAssignStmt,
+    Range,
+    RegDecl,
+    Statement,
+    UnaryOp,
+    WireDecl,
+)
 from dataclasses import dataclass
 
 

@@ -47,7 +47,7 @@ class LoweringPass:
             self._simplify_node(node, new_netlist)
 
         return new_netlist
-    
+
     def _add_0(self, netlist: Netlist) -> Net:
         # one shared tie-0 per run: every padded bit reads the same constant.
         # the plain name cannot collide with lowered user nets, which all
@@ -72,23 +72,23 @@ class LoweringPass:
         # Build a balanced binary OR tree rather than a linear cascade to minimize critical path depth
         current_layer = nets
         layer_idx = 0
-        
+
         while len(current_layer) > 1:
             next_layer = []
             for i in range(0, len(current_layer), 2):
                 if i + 1 < len(current_layer):
                     # Combine pair of nets
-                    n_out = netlist.create_net(f"{prefix}_l{layer_idx}_{i//2}", 1)
-                    netlist.add_logic("OR", [current_layer[i], current_layer[i+1]], [n_out])
+                    n_out = netlist.create_net(f"{prefix}_l{layer_idx}_{i // 2}", 1)
+                    netlist.add_logic("OR", [current_layer[i], current_layer[i + 1]], [n_out])
                     next_layer.append(n_out)
                 else:
                     # Odd net simply passes to next layer
                     next_layer.append(current_layer[i])
             current_layer = next_layer
             layer_idx += 1
-            
+
         return current_layer[0]
-    
+
     def _simplify_node(self, node: Node, new_netlist: Netlist) -> None:
         if isinstance(node, Input):
             out_arr = self.net_map[node.outputs[0].name]
@@ -128,7 +128,7 @@ class LoweringPass:
                 for i in range(len(out_arr)):
                     a_bit = a_arr[i] if i < len(a_arr) else self._add_0(new_netlist)
                     new_netlist.add_logic(real_op, [a_bit], [out_arr[i]])
-                    
+
             elif node.op == "ADD" or node.op == "SUB" or node.op == "NEG":
                 a_arr = self.net_map[node.inputs[0].name] if len(node.inputs) > 0 else []
                 b_arr = self.net_map[node.inputs[1].name] if len(node.inputs) > 1 else []
@@ -139,7 +139,7 @@ class LoweringPass:
                     a_arr = []
 
                 # Subtract/Negate using Two's Complement: A-B = A + (~B) + 1
-                is_sub = (node.op == "SUB" or node.op == "NEG")
+                is_sub = node.op == "SUB" or node.op == "NEG"
 
                 if is_sub:
                     not_b = []
@@ -170,7 +170,7 @@ class LoweringPass:
                         c_and = new_netlist.create_net(f"{node.id}_c_and_{i}", 1)
                         new_netlist.add_logic("AND", [c_net, ab_xor], [c_and])
 
-                        c_next = new_netlist.create_net(f"{node.id}_c_{i+1}", 1)
+                        c_next = new_netlist.create_net(f"{node.id}_c_{i + 1}", 1)
                         new_netlist.add_logic("OR", [ab_and, c_and], [c_next])
                         c_net = c_next
 
@@ -189,12 +189,12 @@ class LoweringPass:
 
                 or_tree_net = self._build_or_tree(new_netlist, xor_nets, f"{node.id}_or")
 
-                out_bit = out_arr[0] # EQ/NEQ is 1-bit result
+                out_bit = out_arr[0]  # EQ/NEQ is 1-bit result
                 if node.op == "EQ":
                     new_netlist.add_logic("NOT", [or_tree_net], [out_bit])
                 else:
                     new_netlist.add_logic("BUF", [or_tree_net], [out_bit])
-                    
+
             elif str(node.op).startswith("INDEX:"):
                 # statically wire the output to the requested bit in the input array!
                 idx = int(node.op.split(":")[1])
@@ -234,7 +234,7 @@ class LoweringPass:
                 lsb = int(node.op.split(":")[2])
                 old_arr = self.net_map[node.inputs[0].name]
                 rhs_arr = self.net_map[node.inputs[1].name]
-                
+
                 # copy unchanged bits
                 for i in range(len(old_arr)):
                     if lsb <= i <= msb:
@@ -261,11 +261,13 @@ class LoweringPass:
                 w = len(out_arr)
 
                 # For a constant shift amount, just wire it directly
-                is_constant_shift = len(node.inputs[1].drivers) == 1 and isinstance(node.inputs[1].drivers[0], Constant)
-                
+                is_constant_shift = len(node.inputs[1].drivers) == 1 and isinstance(
+                    node.inputs[1].drivers[0], Constant
+                )
+
                 if is_constant_shift:
                     shift_val = node.inputs[1].drivers[0].value
-                    
+
                     for i in range(w):
                         if node.op == "LSHIFT":
                             from_idx = i - shift_val
@@ -273,13 +275,13 @@ class LoweringPass:
                                 src_bit = data_arr[from_idx]
                             else:
                                 src_bit = self._add_0(new_netlist)
-                        else: # RSHIFT
+                        else:  # RSHIFT
                             from_idx = i + shift_val
                             if from_idx >= 0 and from_idx < w:
                                 src_bit = data_arr[from_idx]
                             else:
                                 src_bit = self._add_0(new_netlist)
-                                
+
                         new_netlist.add_logic("BUF", [src_bit], [out_arr[i]])
                 else:
                     # Barrel Shifter implementation:
@@ -296,7 +298,11 @@ class LoweringPass:
                             for i in range(w):
                                 mux_out = new_netlist.create_net(f"{node.id}_l{s_bit}_mux{i}", 1)
                                 # if s_ctrl_net == 1: 0, else: current_data[i]
-                                new_netlist.add_logic("MUX", [s_ctrl_net, current_data[i], self._add_0(new_netlist)], [mux_out])
+                                new_netlist.add_logic(
+                                    "MUX",
+                                    [s_ctrl_net, current_data[i], self._add_0(new_netlist)],
+                                    [mux_out],
+                                )
                                 next_data.append(mux_out)
                             current_data = next_data
                             continue
@@ -304,20 +310,28 @@ class LoweringPass:
                         next_data = []
                         for i in range(w):
                             mux_out = new_netlist.create_net(f"{node.id}_l{s_bit}_mux{i}", 1)
-                            
+
                             if node.op == "LSHIFT":
                                 # if shift, get from i - shift_amount, else get from i
                                 from_idx = i - shift_amount
-                                t_bit = current_data[from_idx] if from_idx >= 0 else self._add_0(new_netlist)
+                                t_bit = (
+                                    current_data[from_idx]
+                                    if from_idx >= 0
+                                    else self._add_0(new_netlist)
+                                )
                             else:  # RSHIFT
                                 from_idx = i + shift_amount
-                                t_bit = current_data[from_idx] if from_idx < w else self._add_0(new_netlist)
+                                t_bit = (
+                                    current_data[from_idx]
+                                    if from_idx < w
+                                    else self._add_0(new_netlist)
+                                )
 
                             e_bit = current_data[i]
                             # MUX(sel, else, then) -> MUX(s_ctrl_net, unshifted, shifted)
                             new_netlist.add_logic("MUX", [s_ctrl_net, e_bit, t_bit], [mux_out])
                             next_data.append(mux_out)
-                        
+
                         current_data = next_data
 
                     # Final layer output goes to out_arr
@@ -326,4 +340,3 @@ class LoweringPass:
 
             else:
                 raise ValueError(f"Lowering missing implementation for op: {node.op}")
-

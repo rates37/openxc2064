@@ -1,7 +1,5 @@
 import pytest
-from pathlib import Path
-from lark import Lark, Transformer, Token
-from openxc2064.hdl import ASTBuilder, create_parser, parse_hdl
+from openxc2064.hdl import create_parser, parse_hdl
 from openxc2064.hdl.ast_nodes import (
     Identifier,
     Number,
@@ -15,8 +13,6 @@ from openxc2064.hdl.ast_nodes import (
     BinaryOp,
     Indexed,
     AssignStmt,
-    Param,
-    Connection,
     Instance,
     ProcAssignStmt,
     IfStmt,

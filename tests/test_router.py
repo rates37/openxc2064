@@ -83,9 +83,9 @@ def test_shift_register_clock_discipline(fabric8):
     for name, hops in report.net_hops.items():
         touched = {n for hop in hops for n in hop[:2]}
         if name not in clock_names:
-            assert not any(
-                n.startswith(RESERVED_PREFIXES) for n in touched
-            ), f"data net {name} rode a reserved net"
+            assert not any(n.startswith(RESERVED_PREFIXES) for n in touched), (
+                f"data net {name} rode a reserved net"
+            )
 
     # the clock reaches every flip-flop's K pin
     clock_hops = report.net_hops[next(iter(clock_names))]
@@ -173,7 +173,5 @@ def test_counter_end_to_end(fabric8):
                 fab_v = fsim.get_pad(placement.iob_sites[node.id])
                 assert rtl_v == fab_v, f"{node.pad_name}: rtl={rtl_v} fabric={fab_v}"
 
-    value = sum(
-        fsim.get_pad(placement.iob_sites[n.id]) << i for i, n in enumerate(outs)
-    )
+    value = sum(fsim.get_pad(placement.iob_sites[n.id]) << i for i, n in enumerate(outs))
     assert value == cycles % 256

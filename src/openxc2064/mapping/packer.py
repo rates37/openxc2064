@@ -102,8 +102,7 @@ def route_lut(
 
 
 def pin_assignments(input_names: set[str]):
-    """Yield each distinct (A, B, C, D) pin assignment of the given nets once.
-    """
+    """Yield each distinct (A, B, C, D) pin assignment of the given nets once."""
     padded = sorted(input_names) + [None] * (4 - len(input_names))
     seen = set()
     for assignment in permutations(padded):
@@ -113,9 +112,7 @@ def pin_assignments(input_names: set[str]):
         yield assignment
 
 
-def find_clb_orientation(
-    lut_f_node: LUT | None, lut_g_node: LUT | None
-) -> dict[str, Any] | None:
+def find_clb_orientation(lut_f_node: LUT | None, lut_g_node: LUT | None) -> dict[str, Any] | None:
     """Evaluates two independent LUTs (F and G) and attempts to find a shared physical
     assignment of 4 external nets onto the A,B,C,D pins such that both LUTs can
     successfully route their required inputs simultaneously.
@@ -192,9 +189,7 @@ class GreedyPacker(Packer):
         ## ! Map inputs to IOBs:
         inputs = [n for n in netlist.nodes if isinstance(n, Input)]
         for inp in inputs:
-            iob = IOB(
-                new_nl.next_node_id("iob_in_"), inputs=[], outputs=[], ts_mux_sel=0
-            )
+            iob = IOB(new_nl.next_node_id("iob_in_"), inputs=[], outputs=[], ts_mux_sel=0)
             iob.inputs = [None, None, None, None]
             iob.outputs = [None, None]
             new_nl.nodes.append(iob)
@@ -217,9 +212,7 @@ class GreedyPacker(Packer):
         ## ! Map constants:
         constants = [n for n in netlist.nodes if isinstance(n, Constant)]
         for c in constants:
-            new_c = Constant(
-                new_nl.next_node_id("const"), inputs=[], outputs=[], value=c.value
-            )
+            new_c = Constant(new_nl.next_node_id("const"), inputs=[], outputs=[], value=c.value)
             new_nl.nodes.append(new_c)
             for old_out_net in c.outputs:
                 new_net = new_nl.create_net(old_out_net.name, old_out_net.width)
@@ -286,7 +279,7 @@ class GreedyPacker(Packer):
         while unpacked_luts:
             best = None  # (score, lut_a, lut_b, orientation)
             for i, lut_a in enumerate(unpacked_luts):
-                for lut_b in unpacked_luts[i + 1:]:
+                for lut_b in unpacked_luts[i + 1 :]:
                     orient = find_clb_orientation(lut_a, lut_b)
                     if orient is None:
                         continue
@@ -360,7 +353,7 @@ class GreedyPacker(Packer):
             outputs_needed = []
             if config["dff"]:
                 outputs_needed.append(("Q", config["dff"]))
-                
+
             if config["lut_f"] and config["lut_f"].outputs:
                 f_net = config["lut_f"].outputs[0]
                 is_f_exported = f_net in netlist.outputs
@@ -370,14 +363,12 @@ class GreedyPacker(Packer):
                         break
                 if is_f_exported:
                     outputs_needed.append(("F", config["lut_f"]))
-                    
+
             if config["lut_g"]:
                 outputs_needed.append(("G", config["lut_g"]))
 
             if len(outputs_needed) > 2:
-                raise CapacityError(
-                    "CLB requires a maximum of 2 outputs to be exported."
-                )
+                raise CapacityError("CLB requires a maximum of 2 outputs to be exported.")
 
             if len(outputs_needed) > 0:
                 name, node = outputs_needed[0]
@@ -413,9 +404,7 @@ class GreedyPacker(Packer):
 
         ##! Map top outputs:
         for out_net in netlist.outputs:
-            iob = IOB(
-                new_nl.next_node_id("iob_out_"), inputs=[], outputs=[], ts_mux_sel=2
-            )
+            iob = IOB(new_nl.next_node_id("iob_out_"), inputs=[], outputs=[], ts_mux_sel=2)
             iob.inputs = [None, None, None, None]
             iob.outputs = [None, None]
             new_nl.nodes.append(iob)

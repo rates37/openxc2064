@@ -1,8 +1,9 @@
 """
 Comprehensive Netlist and CLB Visualiser for OpenXC2064.
 """
+
 import json
-from openxc2064.synthesis.rtl_nodes import Netlist, Node, LogicGate, DFF, Input, Constant
+from openxc2064.synthesis.rtl_nodes import Netlist, LogicGate, DFF, Input, Constant
 from openxc2064.mapping.xc2064_primitives import LUT, CLB, IOB
 
 HTML_TEMPLATE = """<!DOCTYPE html>
@@ -220,10 +221,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </html>
 """
 
+
 class NetlistVisualiser:
     def __init__(self):
         pass
-        
+
     def _format_tt_grid(self, tt: int, inputs: list[str]) -> str:
         """Returns an HTML truth table string evaluating the 8 physical memory states."""
         # For a 3-input LUT, it's 8 states.
@@ -232,18 +234,18 @@ class NetlistVisualiser:
         # but XC2064 only uses 3-input LUTs (8 rows) anyway so this is perfect!
         if num_vars > 4:
             return f"Hex: {hex(tt)}"
-            
+
         header = " | ".join(inputs[::-1]) + " || OUT"
         divider = "-" * len(header)
-        
+
         rows = []
         for state in range(1 << num_vars):
             bits = []
             for i in reversed(range(num_vars)):
-                bits.append(str((state >> i) & 1).center(len(inputs[len(inputs)-1-i])))
+                bits.append(str((state >> i) & 1).center(len(inputs[len(inputs) - 1 - i])))
             val = str((tt >> state) & 1)
             rows.append(f"{' | '.join(bits)} ||  {val}")
-            
+
         grid = "<br>".join([header, divider] + rows)
         return f"<br><div class='tt-grid'>{grid}</div>"
 
@@ -255,7 +257,7 @@ class NetlistVisualiser:
             label = node.id
             node_type = type(node).__name__
             details = {}
-            
+
             if isinstance(node, Input):
                 label = f"IN:{node.port_name}"
                 details["Port"] = node.port_name
@@ -273,7 +275,7 @@ class NetlistVisualiser:
                 in_names = [n.name for n in node.inputs]
                 details["Truth Table"] = self._format_tt_grid(node.truth_table, in_names)
             elif isinstance(node, IOB):
-                label = f"IOB Pad"
+                label = "IOB Pad"
                 ts_map = {0: "OFF (High-Z)", 1: "TS (Bi-Directional)", 2: "ON (Drive Output)"}
                 in_map = {0: "Combinational Bypass", 1: "Clocked DFF Q"}
                 details["Pad Name"] = node.pad_name
@@ -290,45 +292,50 @@ class NetlistVisualiser:
                 C = input_names[2] if len(input_names) > 2 else "None"
                 D = input_names[3] if len(input_names) > 3 else "None"
                 K = input_names[4] if len(input_names) > 4 else "None"
-                
+
                 details["Bounded Pins"] = f"A:{A}, B:{B}, C:{C}, D:{D}, K:{K}"
-                
+
                 f_in0 = B if node.sel_f_in1 else A
                 f_in1 = C if node.sel_f_in2 else B
                 f_in2 = "Q" if node.sel_f_in3 == 2 else (D if node.sel_f_in3 == 1 else C)
-                
+
                 g_in0 = B if node.sel_g_in1 else A
                 g_in1 = C if node.sel_g_in2 else B
                 g_in2 = "Q" if node.sel_g_in3 == 2 else (D if node.sel_g_in3 == 1 else C)
-                
+
                 details["LUT F Inputs"] = f"in1:{f_in0}, in2:{f_in1}, in3:{f_in2}"
-                details["LUT F Boolean Logic"] = self._format_tt_grid(node.lut_f_init, [f_in0, f_in1, f_in2])
-                
+                details["LUT F Boolean Logic"] = self._format_tt_grid(
+                    node.lut_f_init, [f_in0, f_in1, f_in2]
+                )
+
                 details["LUT G Inputs"] = f"in1:{g_in0}, in2:{g_in1}, in3:{g_in2}"
-                details["LUT G Boolean Logic"] = self._format_tt_grid(node.lut_g_init, [g_in0, g_in1, g_in2])
-                
+                details["LUT G Boolean Logic"] = self._format_tt_grid(
+                    node.lut_g_init, [g_in0, g_in1, g_in2]
+                )
+
                 # Global Exports
                 x_map = {0: "G", 1: "Q", 2: "F"}
                 y_map = {0: "G", 1: "Q", 2: "F"}
-                details["Output Routing"] = f"X exports '{x_map.get(node.sel_x)}' | Y exports '{y_map.get(node.sel_y)}'"
-                
+                details["Output Routing"] = (
+                    f"X exports '{x_map.get(node.sel_x)}' | Y exports '{y_map.get(node.sel_y)}'"
+                )
+
                 if node.dff:
                     details["Internal DFF"] = f"Mapped (Clock: {node.dff.edge})"
 
             in_nets = [n.name for n in node.inputs if n]
             out_nets = [n.name for n in node.outputs if n]
-            if in_nets and not isinstance(node, CLB): details["Inputs"] = ", ".join(in_nets)
-            if out_nets: details["Outputs"] = ", ".join(out_nets)
+            if in_nets and not isinstance(node, CLB):
+                details["Inputs"] = ", ".join(in_nets)
+            if out_nets:
+                details["Outputs"] = ", ".join(out_nets)
 
-            elements.append({
-                "group": "nodes",
-                "data": {
-                    "id": node.id,
-                    "label": label,
-                    "type": node_type,
-                    "details": details
+            elements.append(
+                {
+                    "group": "nodes",
+                    "data": {"id": node.id, "label": label, "type": node_type, "details": details},
                 }
-            })
+            )
 
         # 2. Export Edges (Nets)
         for net in netlist.nets:
@@ -338,17 +345,19 @@ class NetlistVisualiser:
                 scaled_width = 1.5 if width == 1 else min(6, 1.5 + (width * 0.3))
 
                 for i, sink in enumerate(net.sinks):
-                    elements.append({
-                        "group": "edges",
-                        "data": {
-                            "id": f"{net.name}_{src_id}_{sink.id}_{i}",
-                            "source": src_id,
-                            "target": sink.id,
-                            "label": f"{net.name} [{width}]",
-                            "net_name": net.name,
-                            "width": scaled_width
+                    elements.append(
+                        {
+                            "group": "edges",
+                            "data": {
+                                "id": f"{net.name}_{src_id}_{sink.id}_{i}",
+                                "source": src_id,
+                                "target": sink.id,
+                                "label": f"{net.name} [{width}]",
+                                "net_name": net.name,
+                                "width": scaled_width,
+                            },
                         }
-                    })
+                    )
 
         # 3. Inject and write mapping
         json_data = json.dumps(elements)

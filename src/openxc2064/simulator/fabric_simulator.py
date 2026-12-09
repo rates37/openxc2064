@@ -188,13 +188,17 @@ class FabricSimulator:
             bank = fabric.io_banks[bid]
             mts, min_sel = bank_cfg["mts"], bank_cfg["min"]
             if min_sel != 0:
-                self.warnings.append(f"{bid}: latched input (min=1) not supported; treated as combinational")
+                self.warnings.append(
+                    f"{bid}: latched input (min=1) not supported; treated as combinational"
+                )
             if mts == 2:  # output: OUT drives the pad
                 claim(bank.net("net_pad"), f"{bid} output buffer")
                 iob_ops.append((bank.net("net_O"), bank.net("net_pad")))
             else:  # input (mts 0) or tri-state (1, unsupported -> input)
                 if mts == 1:
-                    self.warnings.append(f"{bid}: tri-state mode (mts=1) not supported; treated as input")
+                    self.warnings.append(
+                        f"{bid}: tri-state mode (mts=1) not supported; treated as input"
+                    )
                 # the pad itself is an external source; IN follows it
                 claim(bank.net("net_I"), f"{bid} input buffer")
                 iob_ops.append((bank.net("net_pad"), bank.net("net_I")))
@@ -215,10 +219,7 @@ class FabricSimulator:
         for cid in active_cells:
             muxes = config.logic_cells[cid]["muxes"]
             q_observed = (
-                muxes["m59"] == 1
-                or muxes["m61"] == 1
-                or muxes["m13"] == 2
-                or muxes["m24"] == 2
+                muxes["m59"] == 1 or muxes["m61"] == 1 or muxes["m13"] == 2 or muxes["m24"] == 2
             )
             if q_observed:
                 seq_cells.append(cid)
@@ -318,9 +319,7 @@ class FabricSimulator:
                 reads.setdefault(net, f"clock of cell {record['cid']}")
         for bid, bank_cfg in config.io_banks.items():
             if bank_cfg["mts"] == 2:
-                reads.setdefault(
-                    self.fabric.io_banks[bid].net("net_O"), f"output pad {bid}"
-                )
+                reads.setdefault(self.fabric.io_banks[bid].net("net_O"), f"output pad {bid}")
         for net, reader in reads.items():
             if net not in produced:
                 self.warnings.append(f"floating net {net} is read by {reader}")

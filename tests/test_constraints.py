@@ -96,9 +96,7 @@ def test_resolve_maps_pad_names_to_iob_nodes(counter_design, fabric8):
 
     # every constraint lands on a distinct IOB node and its requested bank
     assert len(resolved) == 5
-    assert sorted(resolved.values()) == sorted(
-        [fabric8.pad_banks(edge="W")[0], *north[:4]]
-    )
+    assert sorted(resolved.values()) == sorted([fabric8.pad_banks(edge="W")[0], *north[:4]])
 
 
 def test_resolve_rejects_two_pads_on_one_bank(counter_design, fabric8):
@@ -136,9 +134,7 @@ def test_resolve_rejects_a_padless_bank(counter_design):
 def test_resolve_rejects_the_same_pad_pinned_twice(counter_design, fabric8):
     # 'clk' and 'clk[0]' name the same pad; silently letting one win is a trap
     with pytest.raises(PinConstraintError, match="pinned more than once"):
-        PinConstraints({"clk": "AA_IO0", "clk[0]": "AA_IO1"}).resolve(
-            counter_design, fabric8
-        )
+        PinConstraints({"clk": "AA_IO0", "clk[0]": "AA_IO1"}).resolve(counter_design, fabric8)
 
 
 def test_constraints_roundtrip_json():
@@ -174,9 +170,7 @@ def test_pins_hold_for_every_seed(counter_packed, fabric8):
     outs = pads_of(counter_packed, "count")
 
     for seed in range(3):
-        placement = AnnealingPlacer().run(
-            DesignView(counter_packed), fabric8, seed=seed, pins=pins
-        )
+        placement = AnnealingPlacer().run(DesignView(counter_packed), fabric8, seed=seed, pins=pins)
         assert [placement.iob_sites[n.id] for n in outs] == row
 
 

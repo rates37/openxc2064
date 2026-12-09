@@ -1,7 +1,26 @@
 import pytest
 
 from openxc2064.hdl import parse_hdl
-from openxc2064.hdl.ast_nodes import *
+from openxc2064.hdl.ast_nodes import (
+    AlwaysComb,
+    AlwaysSeq,
+    AssignStmt,
+    BinaryOp,
+    Connection,
+    Direction,
+    Identifier,
+    IfStmt,
+    Index,
+    Indexed,
+    Instance,
+    Module,
+    Number,
+    ProcAssignStmt,
+    Range,
+    RegDecl,
+    UnaryOp,
+    WireDecl,
+)
 from openxc2064.synthesis import (
     SymbolInfo,
     Synthesiser,
@@ -9,7 +28,7 @@ from openxc2064.synthesis import (
     parse_verilog_literal,
     HDLElaborator,
 )
-from openxc2064.synthesis.rtl_nodes import LogicGate, DFF, Constant, Input, Net
+from openxc2064.synthesis.rtl_nodes import LogicGate, DFF, Constant
 
 # helper functions:
 

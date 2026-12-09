@@ -45,7 +45,7 @@ DEFAULT_CELL_MUXES: dict[str, int] = {
 
 def _truth_table_bits(init: int) -> list[bool]:
     """Return a list of 8 booleans representing the truth table bits of a LUT"""
-    
+
     return [bool((init >> i) & 1) for i in range(8)]
 
 
@@ -172,8 +172,7 @@ class DeviceConfig:
             {
                 "id": cid,
                 "muxes": [
-                    {"id": mux_id, "select": select}
-                    for mux_id, select in cell["muxes"].items()
+                    {"id": mux_id, "select": select} for mux_id, select in cell["muxes"].items()
                 ],
                 "luts": [
                     {"id": "lut_0", "truthTable": list(cell["luts"][0])},
@@ -226,6 +225,4 @@ class DeviceConfig:
         }
 
     def save(self, path: str | Path) -> None:
-        Path(path).write_text(
-            json.dumps(self.to_dict(), indent=2) + "\n", encoding="utf-8"
-        )
+        Path(path).write_text(json.dumps(self.to_dict(), indent=2) + "\n", encoding="utf-8")

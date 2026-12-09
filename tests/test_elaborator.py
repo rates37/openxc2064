@@ -13,7 +13,6 @@ from openxc2064.hdl.ast_nodes import (
     BinaryOp,
     Indexed,
     AssignStmt,
-    Param,
     Connection,
     Instance,
     ProcAssignStmt,
@@ -592,7 +591,7 @@ def test_instance_output_driving_constant():
         ],
     )
     elaborator = HDLElaborator([child, top])
-    with pytest.raises(HDLValidationError) as e:
+    with pytest.raises(HDLValidationError):
         elaborator.validate()
 
 
@@ -611,7 +610,7 @@ def test_two_drivers_for_signal():
         )
     ]
     elaborator = HDLElaborator(modules=parsed_modules)
-    with pytest.raises(HDLValidationError) as e:
+    with pytest.raises(HDLValidationError):
         elaborator.validate()
 
 
@@ -754,7 +753,10 @@ def test_full_assignment_then_upper_slice_collision():
             # Drives all of bus[3:0]
             AssignStmt(lhs=Identifier("bus"), rhs=Identifier("src")),
             # Collision on bits 3:2
-            AssignStmt(lhs=Indexed(Identifier("bus"), index=None, range=Range(3, 2)), rhs=Identifier("src2")),
+            AssignStmt(
+                lhs=Indexed(Identifier("bus"), index=None, range=Range(3, 2)),
+                rhs=Identifier("src2"),
+            ),
         ],
     )
     elaborator = HDLElaborator([mod])

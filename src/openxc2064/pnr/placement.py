@@ -86,12 +86,16 @@ def _net_cost(
     if net.driver[1] in ("X", "Y"):
         driver_row, driver_col = points[0]
         for (node_id, port), (row, col) in zip(net.sinks, points[1:]):
-            if port in "ABCD" and (
-                row - driver_row,
-                col - driver_col,
-                net.driver[1],
-                port,
-            ) in table:
+            if (
+                port in "ABCD"
+                and (
+                    row - driver_row,
+                    col - driver_col,
+                    net.driver[1],
+                    port,
+                )
+                in table
+            ):
                 cost -= w_direct
     return cost
 
@@ -107,11 +111,7 @@ def placement_cost(
     sites = {**placement.clb_sites, **placement.iob_sites}
     table = direct_connect_table(fabric)
     lookup = lambda node_id: coords[sites[node_id]]  # noqa: E731
-    return sum(
-        _net_cost(net, lookup, table, w_direct)
-        for net in design.nets
-        if not net.is_clock
-    )
+    return sum(_net_cost(net, lookup, table, w_direct) for net in design.nets if not net.is_clock)
 
 
 @dataclass
@@ -148,9 +148,7 @@ class Placement:
         return issues
 
     def to_json(self) -> str:
-        return json.dumps(
-            {"clb_sites": self.clb_sites, "iob_sites": self.iob_sites}, indent=2
-        )
+        return json.dumps({"clb_sites": self.clb_sites, "iob_sites": self.iob_sites}, indent=2)
 
     @classmethod
     def from_json(cls, text: str) -> "Placement":
@@ -169,9 +167,7 @@ class AnnealingPlacer:
         self.cooling = cooling
         self.moves_per_temperature = moves_per_temperature
 
-    def cost(
-        self, design: DesignView, fabric: Fabric, placement: "Placement"
-    ) -> float:
+    def cost(self, design: DesignView, fabric: Fabric, placement: "Placement") -> float:
         """Full placement cost under this placer's own w_direct — the objective
         it optimises. Use this instead of placement_cost's default when
         comparing placements produced by a tuned placer."""
@@ -232,9 +228,7 @@ class AnnealingPlacer:
         for node in sorted(pinned):
             node_site[node] = pinned[node]
             occupant[pinned[node]] = node
-        for node, site in zip(
-            free_iob_nodes, rng.sample(free_banks, len(free_iob_nodes))
-        ):
+        for node, site in zip(free_iob_nodes, rng.sample(free_banks, len(free_iob_nodes))):
             node_site[node] = site
             occupant[site] = node
         for node in sorted(oscillator_iobs):
@@ -253,9 +247,7 @@ class AnnealingPlacer:
             for node_id in {net.driver[0], *(nid for nid, _ in net.sinks)}:
                 nets_of.setdefault(node_id, []).append(index)
 
-        net_costs = [
-            _net_cost(net, node_coords, table, w_direct) for net in data_nets
-        ]
+        net_costs = [_net_cost(net, node_coords, table, w_direct) for net in data_nets]
         total = sum(net_costs)
 
         def propose():
@@ -299,10 +291,7 @@ class AnnealingPlacer:
 
         def move_delta(node: str, other: str | None):
             indices = affected(node, other)
-            new_costs = {
-                i: _net_cost(data_nets[i], node_coords, table, w_direct)
-                for i in indices
-            }
+            new_costs = {i: _net_cost(data_nets[i], node_coords, table, w_direct) for i in indices}
             delta = sum(new_costs[i] - net_costs[i] for i in indices)
             return delta, new_costs
 
@@ -341,8 +330,7 @@ class AnnealingPlacer:
                 old, other = apply(node, target)
                 delta, new_costs = move_delta(node, other)
                 take = delta <= 0 or (
-                    delta / temperature < 50
-                    and rng.random() < math.exp(-delta / temperature)
+                    delta / temperature < 50 and rng.random() < math.exp(-delta / temperature)
                 )
                 if take:
                     for i, cost in new_costs.items():
@@ -356,9 +344,7 @@ class AnnealingPlacer:
                 break
 
         # incremental bookkeeping must agree with the reference cost
-        reference = sum(
-            _net_cost(net, node_coords, table, w_direct) for net in data_nets
-        )
+        reference = sum(_net_cost(net, node_coords, table, w_direct) for net in data_nets)
         assert abs(total - reference) < 1e-6, "incremental cost drifted"
 
         return Placement(

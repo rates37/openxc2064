@@ -90,10 +90,7 @@ class PathFinderRouter:
         resolved: list[tuple[RoutedNet, str, dict[str, tuple[str, str]]]] = []
         for net in design.nets:
             source = _terminal_fabric_net(net.driver, placement)
-            sinks = {
-                _terminal_fabric_net(terminal, placement): terminal
-                for terminal in net.sinks
-            }
+            sinks = {_terminal_fabric_net(terminal, placement): terminal for terminal in net.sinks}
             sinks.pop(source, None)  # degenerate self-loop sinks
             resolved.append((net, source, sinks))
         order = sorted(
@@ -112,23 +109,25 @@ class PathFinderRouter:
             iterations = iteration
             for entry in to_route:
                 self._route_net(
-                    entry, fabric, reserved, usage, history, present_factor,
-                    net_hops, net_nodes, placement,
+                    entry,
+                    fabric,
+                    reserved,
+                    usage,
+                    history,
+                    present_factor,
+                    net_hops,
+                    net_nodes,
+                    placement,
                 )
 
-            overused = {
-                node: users for node, users in usage.items() if len(users) > 1
-            }
+            overused = {node: users for node, users in usage.items() if len(users) > 1}
             if not overused:
                 break
             if iteration == self.max_iterations:
                 detail = "; ".join(
-                    f"{node} wanted by {sorted(users)}"
-                    for node, users in sorted(overused.items())
+                    f"{node} wanted by {sorted(users)}" for node, users in sorted(overused.items())
                 )
-                raise RoutingError(
-                    f"congestion unresolved after {iteration} iterations: {detail}"
-                )
+                raise RoutingError(f"congestion unresolved after {iteration} iterations: {detail}")
 
             for node, users in overused.items():
                 history[node] += len(users) - 1
@@ -153,12 +152,8 @@ class PathFinderRouter:
             iob = design.iobs[node_id]
             config.configure_iob(bank, "output" if iob.is_output else "input")
 
-        clb_out_pins = {
-            f"{cid}.net_{pin}" for cid in fabric.clbs for pin in ("X", "Y")
-        }
-        clb_in_pins = {
-            f"{cid}.net_{pin}" for cid in fabric.clbs for pin in "ABCD"
-        }
+        clb_out_pins = {f"{cid}.net_{pin}" for cid in fabric.clbs for pin in ("X", "Y")}
+        clb_in_pins = {f"{cid}.net_{pin}" for cid in fabric.clbs for pin in "ABCD"}
 
         report = RoutingReport(iterations=iterations)
         for name in sorted(net_hops):
@@ -199,8 +194,14 @@ class PathFinderRouter:
 
         while unreached:
             found, parents = self._search(
-                fabric, tree, unreached, blocked, usage, history,
-                present_factor, name,
+                fabric,
+                tree,
+                unreached,
+                blocked,
+                usage,
+                history,
+                present_factor,
+                name,
             )
             if found is None:
                 missing = {sinks[fnet] for fnet in sorted(unreached)}

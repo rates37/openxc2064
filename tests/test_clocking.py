@@ -56,9 +56,7 @@ def pad_clocked(packed_counter, fabric8):
 
 @pytest.fixture(scope="module")
 def oscillator_clocked(packed_counter, fabric8):
-    return place_and_route(
-        packed_counter, fabric8, seed=0, clock=ClockSource.OSCILLATOR
-    )
+    return place_and_route(packed_counter, fabric8, seed=0, clock=ClockSource.OSCILLATOR)
 
 
 def clock_pad_net(design, placement, fabric):
@@ -76,9 +74,7 @@ def test_pad_is_the_default_clock_source(pad_clocked, packed_counter, fabric8):
 
     assert not any(src == OSCILLATOR_NET for src, _ in config.drivers)
     # the clock still leaves the pad it was routed to
-    assert any(
-        src == clock_pad_net(design, placement, fabric8) for src, _ in config.drivers
-    )
+    assert any(src == clock_pad_net(design, placement, fabric8) for src, _ in config.drivers)
 
 
 # ---------- the oscillator hookup ----------
@@ -88,7 +84,6 @@ def test_oscillator_clock_leaves_the_pad_and_enters_the_clock_tree(
     oscillator_clocked, packed_counter, fabric8
 ):
     config, placement, _ = oscillator_clocked
-    design = DesignView(packed_counter)
 
     # the oscillator drives, and no pad's input buffer does
     assert any(src == OSCILLATOR_NET for src, _ in config.drivers)
@@ -177,14 +172,10 @@ def test_oscillator_clock_lets_a_pad_tight_design_place(fabric8):
     assert placer_out.validate(design, fabric8) == []
 
 
-def test_pinning_the_clock_and_asking_for_the_oscillator_conflicts(
-    packed_counter, fabric8
-):
+def test_pinning_the_clock_and_asking_for_the_oscillator_conflicts(packed_counter, fabric8):
     pins = PinConstraints({"clk": fabric8.pad_banks(edge="W")[0]})
     with pytest.raises(PlacementError, match="also sourced from the oscillator"):
-        place_and_route(
-            packed_counter, fabric8, seed=0, pins=pins, clock=ClockSource.OSCILLATOR
-        )
+        place_and_route(packed_counter, fabric8, seed=0, pins=pins, clock=ClockSource.OSCILLATOR)
 
 
 # ---------- it actually clocks the design ----------
@@ -195,9 +186,7 @@ def test_oscillator_clocked_design_matches_rtl(oscillator_clocked, packed_counte
     assert verify_equivalence(packed_counter, config, placement, clock_cycles=4) > 0
 
 
-def test_set_net_on_the_oscillator_advances_the_counter(
-    oscillator_clocked, packed_counter
-):
+def test_set_net_on_the_oscillator_advances_the_counter(oscillator_clocked, packed_counter):
     config, placement, _ = oscillator_clocked
     design = DesignView(packed_counter)
     sim = FabricSimulator(config)

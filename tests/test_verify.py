@@ -1,5 +1,4 @@
-"""Tests for the RTL-vs-fabric equivalence (pnr/verify.py)
-"""
+"""Tests for the RTL-vs-fabric equivalence (pnr/verify.py)"""
 
 import pytest
 

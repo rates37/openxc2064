@@ -1,5 +1,5 @@
 from ..hdl import ast_nodes as ast
-from .rtl_nodes import *
+from .rtl_nodes import Net, Netlist
 from .elaborator import SymbolInfo
 
 
@@ -115,7 +115,7 @@ class Synthesiser:
         for c in inst.connections:
             port_name = c.port_name
             parent_expr = c.expr
-            
+
             # The child's port was flattened to `child_prefix_port_name`
             child_net_name = f"{child_prefix}_{port_name}"
             child_net = netlist.get_net(child_net_name)
@@ -128,12 +128,12 @@ class Synthesiser:
             port_symbol = child_symbols.get(port_name)
             if not port_symbol:
                 continue
-            
+
             # Submodule inputs read from the Parent expr.
             if port_symbol.direction == ast.Direction.INPUT:
                 parent_net = self._get_net_expr(parent_expr, current_scope, netlist)
                 netlist.add_logic("BUF", [parent_net], [child_net])
-                
+
             # Submodule outputs drive into the Parent expr.
             elif port_symbol.direction == ast.Direction.OUTPUT:
                 if isinstance(parent_expr, ast.Indexed):
@@ -249,7 +249,7 @@ class Synthesiser:
         self, stmt: ast.AssignStmt, net_map: dict[str, Net], netlist: Netlist
     ) -> None:
         rhs = self._get_net_expr(stmt.rhs, net_map, netlist)
-        
+
         # Drive the assignment into the LHS
         if isinstance(stmt.lhs, ast.Indexed):
             base_name = stmt.lhs.base.name
@@ -266,7 +266,7 @@ class Synthesiser:
             else:
                 raise SynthesisException("Indexed LHS missing index or range.")
         else:
-            lhs_name = stmt.lhs.name 
+            lhs_name = stmt.lhs.name
             lhs = net_map[lhs_name]
             netlist.add_logic("BUF", [rhs], [lhs])
 

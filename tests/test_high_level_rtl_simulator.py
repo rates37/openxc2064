@@ -1,5 +1,5 @@
-﻿import pytest
-from openxc2064.synthesis.rtl_nodes import Netlist, Net, LogicGate, DFF, Input, Constant
+import pytest
+from openxc2064.synthesis.rtl_nodes import Netlist
 from openxc2064.simulator import RTLSimulator
 from itertools import permutations
 from openxc2064.simulator.high_level_rtl_simulator import CombinationalLoopError
@@ -893,7 +893,6 @@ def test_fanout() -> None:
 
     assert sim.get("out1") == 67
     assert sim.get("out2") == 67
-
 
 
 def test_deep_anti_ordered_chain_settles() -> None:

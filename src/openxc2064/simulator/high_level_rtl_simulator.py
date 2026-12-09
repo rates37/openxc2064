@@ -186,7 +186,7 @@ class RTLSimulator:
                 if n.is_output and n.outputs[0]:
                     port_name = n.pad_name if n.pad_name else n.outputs[0].name
                     self.output_ports[port_name] = n.outputs[0].name
-        
+
         for n in self.netlist.outputs:
             if n.name not in self.output_ports:
                 self.output_ports[n.name] = n.name
@@ -337,14 +337,14 @@ class RTLSimulator:
                 output_net = n.outputs[0]
                 self.net_values[output_net.name] = self._mask_value(q_value, output_net.width)
 
-        elif isinstance(n, LUT): # assuming LUT ALWAYS has 1-bit width inputs/outputs
+        elif isinstance(n, LUT):  # assuming LUT ALWAYS has 1-bit width inputs/outputs
             # collect LUT inputs from current state:
             input_values = [self.net_values.get(in_n.name, 0) for in_n in n.inputs]
             # build the k-bit state index from inputs [I0, I1, ..., IK-1]
             state = 0
             for i, val in enumerate(input_values):
                 if val:
-                    state |= (1 << i)
+                    state |= 1 << i
 
             # extract the evaluation bit from the LUT truth table config
             result = (n.truth_table >> state) & 1
@@ -355,9 +355,15 @@ class RTLSimulator:
         elif isinstance(n, IOB):
             # inputs: [PIN_in, OUT, TS, IO_CLK]
             # outputs: [PIN_out, IN]
-            pin_val_in = self.net_values.get(n.inputs[0].name, 0) if len(n.inputs)>0 and n.inputs[0] else 0
-            out_val = self.net_values.get(n.inputs[1].name, 0) if len(n.inputs)>1 and n.inputs[1] else 0
-            ts_val = self.net_values.get(n.inputs[2].name, 1) if len(n.inputs)>2 and n.inputs[2] else 1
+            pin_val_in = (
+                self.net_values.get(n.inputs[0].name, 0) if len(n.inputs) > 0 and n.inputs[0] else 0
+            )
+            out_val = (
+                self.net_values.get(n.inputs[1].name, 0) if len(n.inputs) > 1 and n.inputs[1] else 0
+            )
+            ts_val = (
+                self.net_values.get(n.inputs[2].name, 1) if len(n.inputs) > 2 and n.inputs[2] else 1
+            )
 
             internal_ts = 1
             if n.ts_mux_sel == 1:
@@ -367,13 +373,13 @@ class RTLSimulator:
 
             pin_val_out = pin_val_in
             if internal_ts == 0:
-                 pin_val_out = out_val
+                pin_val_out = out_val
 
-            if len(n.outputs)>0 and n.outputs[0]:
+            if len(n.outputs) > 0 and n.outputs[0]:
                 self.net_values[n.outputs[0].name] = pin_val_out
 
             # PIN to IN path
-            if len(n.outputs)>1 and n.outputs[1]:
+            if len(n.outputs) > 1 and n.outputs[1]:
                 if n.in_mux_sel == 0:
                     self.net_values[n.outputs[1].name] = pin_val_out
                 else:
@@ -459,7 +465,7 @@ class RTLSimulator:
                     idx = int(parts[1])
                     curr_val = self.net_values.get(gate.outputs[0].name, 0)
                     new_bit = input_values[0] & 1
-                    
+
                     # Clear the bit at idx
                     cleared = curr_val & ~(1 << idx)
                     # Set the new bit
@@ -471,7 +477,7 @@ class RTLSimulator:
                     width = abs(msb - lsb) + 1
                     curr_val = self.net_values.get(gate.outputs[0].name, 0)
                     new_bits = input_values[0] & ((1 << width) - 1)
-                    
+
                     # Create mask for target bits
                     mask = ((1 << width) - 1) << lsb
                     # Clear bits in curr_val
@@ -507,53 +513,93 @@ class RTLSimulator:
                         d_value = self.net_values.get(d_net.name, 0)
                         d_value_masked = self._mask_value(d_value, d_net.width)
                         self.dff_state[n.id] = d_value_masked
-                        
+
             elif isinstance(n, IOB) and n.dff:
                 clk_net_name = n.dff.inputs[1].name if len(n.dff.inputs) >= 2 else None
                 if clk_net_name and self._detect_edge(clk_net_name, n.dff.edge):
-                    pin_val_in = self.net_values.get(n.inputs[0].name, 0) if len(n.inputs)>0 and n.inputs[0] else 0
+                    pin_val_in = (
+                        self.net_values.get(n.inputs[0].name, 0)
+                        if len(n.inputs) > 0 and n.inputs[0]
+                        else 0
+                    )
                     self.dff_state[n.dff.id] = self._mask_value(pin_val_in, 1)
-                    
+
             elif isinstance(n, CLB) and n.dff:
                 # Calculate internal clock state based on current dict (prev or current)
                 def calc_clk(vals_dict, dff_q):
-                    A = vals_dict.get(n.inputs[0].name, 0) if len(n.inputs)>0 and n.inputs[0] else 0
-                    B = vals_dict.get(n.inputs[1].name, 0) if len(n.inputs)>1 and n.inputs[1] else 0
-                    C = vals_dict.get(n.inputs[2].name, 0) if len(n.inputs)>2 and n.inputs[2] else 0
-                    D = vals_dict.get(n.inputs[3].name, 0) if len(n.inputs)>3 and n.inputs[3] else 0
-                    K = vals_dict.get(n.inputs[4].name, 0) if len(n.inputs)>4 and n.inputs[4] else 0
-                    
+                    A = (
+                        vals_dict.get(n.inputs[0].name, 0)
+                        if len(n.inputs) > 0 and n.inputs[0]
+                        else 0
+                    )
+                    B = (
+                        vals_dict.get(n.inputs[1].name, 0)
+                        if len(n.inputs) > 1 and n.inputs[1]
+                        else 0
+                    )
+                    C = (
+                        vals_dict.get(n.inputs[2].name, 0)
+                        if len(n.inputs) > 2 and n.inputs[2]
+                        else 0
+                    )
+                    D = (
+                        vals_dict.get(n.inputs[3].name, 0)
+                        if len(n.inputs) > 3 and n.inputs[3]
+                        else 0
+                    )
+                    K = (
+                        vals_dict.get(n.inputs[4].name, 0)
+                        if len(n.inputs) > 4 and n.inputs[4]
+                        else 0
+                    )
+
                     g_in0 = B if n.sel_g_in1 else A
                     g_in1 = C if n.sel_g_in2 else B
                     g_in2 = D if n.sel_g_in3 == 1 else (dff_q if n.sel_g_in3 == 2 else C)
-                    G = (n.lut_g_init >> ((g_in0<<2)|(g_in1<<1)|g_in2)) & 1
-                    
+                    G = (n.lut_g_init >> ((g_in0 << 2) | (g_in1 << 1) | g_in2)) & 1
+
                     clk1 = K if n.sel_clk1 == 2 else (C if n.sel_clk1 == 1 else G)
                     clk2 = 0 if n.sel_clk2 == 2 else (clk1 if n.sel_clk2 == 1 else (1 - clk1))
                     return clk2
-                
+
                 q_state = self.dff_state.get(n.dff.id, 0)
                 old_clk = calc_clk(self.prev_net_values, q_state)
                 new_clk = calc_clk(self.net_values, q_state)
-                
+
                 is_edge = False
                 if n.dff.edge == "posedge":
-                    is_edge = (old_clk == 0 and new_clk == 1)
+                    is_edge = old_clk == 0 and new_clk == 1
                 else:
-                    is_edge = (old_clk == 1 and new_clk == 0)
+                    is_edge = old_clk == 1 and new_clk == 0
 
                 if is_edge:
                     # Evaluate F which drives D hardwired
-                    A = self.net_values.get(n.inputs[0].name, 0) if len(n.inputs)>0 and n.inputs[0] else 0
-                    B = self.net_values.get(n.inputs[1].name, 0) if len(n.inputs)>1 and n.inputs[1] else 0
-                    C = self.net_values.get(n.inputs[2].name, 0) if len(n.inputs)>2 and n.inputs[2] else 0
-                    D = self.net_values.get(n.inputs[3].name, 0) if len(n.inputs)>3 and n.inputs[3] else 0
-                    
+                    A = (
+                        self.net_values.get(n.inputs[0].name, 0)
+                        if len(n.inputs) > 0 and n.inputs[0]
+                        else 0
+                    )
+                    B = (
+                        self.net_values.get(n.inputs[1].name, 0)
+                        if len(n.inputs) > 1 and n.inputs[1]
+                        else 0
+                    )
+                    C = (
+                        self.net_values.get(n.inputs[2].name, 0)
+                        if len(n.inputs) > 2 and n.inputs[2]
+                        else 0
+                    )
+                    D = (
+                        self.net_values.get(n.inputs[3].name, 0)
+                        if len(n.inputs) > 3 and n.inputs[3]
+                        else 0
+                    )
+
                     f_in0 = B if n.sel_f_in1 else A
                     f_in1 = C if n.sel_f_in2 else B
                     f_in2 = D if n.sel_f_in3 == 1 else (q_state if n.sel_f_in3 == 2 else C)
-                    F = (n.lut_f_init >> ((f_in0<<2)|(f_in1<<1)|f_in2)) & 1
-                    
+                    F = (n.lut_f_init >> ((f_in0 << 2) | (f_in1 << 1) | f_in2)) & 1
+
                     self.dff_state[n.dff.id] = F
 
     def _parse_port_spec(self, port_spec: str) -> Tuple[str, Optional[int], Optional[int]]:
