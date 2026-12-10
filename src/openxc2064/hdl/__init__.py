@@ -6,5 +6,6 @@ Handles parsing and AST generation. The AST node classes live in
 
 from . import ast_nodes
 from .parser import ASTBuilder, create_parser, parse_hdl
+from .printer import format_module
 
-__all__ = ["ASTBuilder", "ast_nodes", "create_parser", "parse_hdl"]
+__all__ = ["ASTBuilder", "ast_nodes", "create_parser", "format_module", "parse_hdl"]
