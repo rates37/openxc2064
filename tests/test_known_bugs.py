@@ -10,6 +10,7 @@ Delete this file once it is empty.
 
 import pytest
 
+from openxc2064.checks import netlist_problems
 from openxc2064.device import Fabric
 from openxc2064.hdl import parse_hdl
 from openxc2064.mapping.mapper import GreedyMapper
@@ -22,6 +23,7 @@ from openxc2064.synthesis import (
     Synthesiser,
 )
 from openxc2064.synthesis.rtl_nodes import Netlist
+from openxc2064.toolchain import compile_hdl_stages
 from openxc2064.verify import verify_design
 
 # an error reported by the front end (before mapping)
@@ -261,6 +263,21 @@ def test_a_wider_result_keeps_the_carry():
     for a in range(4):
         for b in range(4):
             assert evaluate(hdl, a=a, b=b)["y"] == a + b
+
+
+# Netlists whose two sides of a connection disagree.
+
+
+@known_bug(
+    "after removing a buffer, the optimiser lists a node once as a reader of a net"
+    " that the node reads twice"
+)
+def test_the_optimiser_keeps_a_net_and_its_readers_consistent():
+    hdl = (
+        "module top(input [1:0] a, output y); wire t; assign t = a[0]; assign y = t == t; endmodule"
+    )
+    netlist = compile_hdl_stages(hdl, "top")["word_optimised"]
+    assert netlist_problems(netlist, "word_optimised") == []
 
 
 # Designs the front end accepts but should reject with an error.
